@@ -165,32 +165,43 @@ class grdfhome extends eqLogic
         );
         foreach ($definitions as $logicalId => $definition) {
             $command = $this->getCmd('info', $logicalId);
-            if (!is_object($command)) {
+            $isNew = !is_object($command);
+            if ($isNew) {
                 $command = new grdfhomeCmd();
             }
             $command
                 ->setEqLogic_id($this->getId())
                 ->setLogicalId($logicalId)
-                ->setName(__($definition[0], __FILE__))
                 ->setType('info')
-                ->setSubType('numeric')
-                ->setUnite($definition[1])
-                ->setIsHistorized(1)
-                ->setIsVisible(1);
+                ->setSubType('numeric');
+            if ($isNew || trim((string) $command->getName()) === '') {
+                $command->setName(__($definition[0], __FILE__));
+            }
+            if ($isNew || trim((string) $command->getUnite()) === '') {
+                $command->setUnite($definition[1]);
+            }
+            if ($isNew) {
+                $command->setIsHistorized(1)->setIsVisible(1);
+            }
             $command->save();
         }
         $refresh = $this->getCmd('action', 'refresh');
-        if (!is_object($refresh)) {
+        $isNewRefresh = !is_object($refresh);
+        if ($isNewRefresh) {
             $refresh = new grdfhomeCmd();
+            $refresh
+                ->setName(__('Rafraîchir', __FILE__))
+                ->setIsVisible(1);
         }
         $refresh
             ->setEqLogic_id($this->getId())
             ->setLogicalId('refresh')
-            ->setName(__('Rafraîchir', __FILE__))
             ->setType('action')
-            ->setSubType('other')
-            ->setIsVisible(1)
-            ->save();
+            ->setSubType('other');
+        if (trim((string) $refresh->getName()) === '') {
+            $refresh->setName(__('Rafraîchir', __FILE__));
+        }
+        $refresh->save();
     }
 
     private function extractDailyRecords(array $response, string $pce): array

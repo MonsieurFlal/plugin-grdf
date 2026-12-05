@@ -55,21 +55,6 @@ function printEqLogic(_eqLogic) {
     tariffs.forEach(tariff => body.appendChild(makeTariffRow(tariff)))
 }
 
-function addCmdToTable(_cmd) {
-    const row = document.createElement('tr')
-    const name = document.createElement('td')
-    const type = document.createElement('td')
-    const unit = document.createElement('td')
-
-    name.textContent = _cmd.name || ''
-    type.textContent = _cmd.type || ''
-    unit.textContent = _cmd.unite || ''
-    row.className = 'cmd-readonly'
-    row.dataset.cmd_id = _cmd.id || ''
-    row.append(name, type, unit)
-    document.querySelector('#table_cmd_display tbody').appendChild(row)
-}
-
 document.addEventListener('click', event => {
     if (event.target.closest('#bt_addTariff')) {
         document.querySelector('#table_tariffs tbody').appendChild(makeTariffRow())

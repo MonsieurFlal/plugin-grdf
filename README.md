@@ -24,6 +24,9 @@ GRDF et estimer leur coût à partir des tarifs TTC.
 5. Utilise la commande « Rafraîchir » pour importer les données quotidiennes
    disponibles (jusqu’à trois ans). Le plugin retente ensuite chaque jour.
 
+L’onglet « Commandes » suit l’éditeur standard Jeedom : tu peux y ajouter des
+commandes et régler leur affichage et leur historisation.
+
 Le calcul estimatif répartit l'abonnement mensuel au prorata des jours du mois
 et applique le prix du kWh en vigueur à la date de consommation. Le montant
 calculé n'est pas une facture GRDF.
