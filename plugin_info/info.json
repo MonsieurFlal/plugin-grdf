@@ -1,11 +1,33 @@
 {
   "id": "grdfhome",
   "name": "GRDF Home",
-  "description": "Importation des consommations GRDF et estimation de leur coût.",
+  "pluginVersion": "1.0.0",
+  "description": {
+    "fr_FR": "Importation automatique des consommations de gaz GRDF et estimation de leur coût.",
+    "en_US": "Automatic import of GRDF gas consumption data and cost estimation."
+  },
   "licence": "AGPL",
-  "author": "MonsieurFlal",
+  "author": "MonsieurFlal (avec Copilot en co-auteur)",
   "require": "4.4",
+  "os": {
+    "min": 11,
+    "max": 13.99
+  },
   "category": "energy",
   "hasDependency": false,
-  "hasOwnDeamon": false
+  "hasOwnDeamon": false,
+  "changelog": "https://github.com/MonsieurFlal/grdfhome/blob/main/CHANGELOG.md",
+  "documentation": "https://github.com/MonsieurFlal/grdfhome/blob/main/README.md",
+  "language": [
+    "fr_FR",
+    "en_US"
+  ],
+  "compatibility": [
+    "smart",
+    "luna",
+    "atlas",
+    "rpi",
+    "docker",
+    "diy"
+  ]
 }
