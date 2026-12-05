@@ -1,0 +1,11 @@
+{
+  "id": "grdf",
+  "name": "GRDF",
+  "description": "Consultation des données disponibles sur un compte GRDF.",
+  "licence": "AGPL",
+  "author": "MonsieurFlal",
+  "require": "4.4",
+  "category": "energy",
+  "hasDependency": false,
+  "hasOwnDeamon": false
+}
