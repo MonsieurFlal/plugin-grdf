@@ -31,7 +31,6 @@ $eqLogics = eqLogic::byType($plugin->getId());
                         <i class="fas fa-fire fa-3x"></i>
                         <br>
                         <span class="name"><?php echo $eqLogic->getHumanName(true, true); ?></span>
-                        <span class="label label-info"><?php echo htmlspecialchars($eqLogic->getConfiguration('pce_id', ''), ENT_QUOTES, 'UTF-8'); ?></span>
                     </div>
                 <?php } ?>
             </div>
