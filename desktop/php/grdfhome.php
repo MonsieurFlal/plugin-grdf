@@ -23,13 +23,12 @@ $eqLogics = eqLogic::byType($plugin->getId());
         <?php if (count($eqLogics) === 0) { ?>
             <div class="text-center">{{Aucun compteur GRDF. Cliquez sur Ajouter pour commencer.}}</div>
         <?php } else { ?>
-            <div class="eqLogicThumbnailContainer">
+            <div class="eqLogicThumbnailContainer grdfhomeMeterCards">
                 <?php foreach ($eqLogics as $eqLogic) {
                     $disabled = $eqLogic->getIsEnable() ? '' : 'disableCard';
                     ?>
                     <div class="eqLogicDisplayCard cursor <?php echo $disabled; ?>" data-eqLogic_id="<?php echo (int) $eqLogic->getId(); ?>">
-                        <i class="fas fa-fire fa-3x"></i>
-                        <br>
+                        <img class="grdfhomeMeterIcon" src="plugins/grdfhome/plugin_info/grdfhome_meter.svg" alt="{{Compteur de gaz}}">
                         <span class="name"><?php echo $eqLogic->getHumanName(true, true); ?></span>
                     </div>
                 <?php } ?>
