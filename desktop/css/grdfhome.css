@@ -1,0 +1,8 @@
+#table_tariffs input {
+    min-width: 150px;
+}
+
+#table_tariffs th:last-child,
+#table_tariffs td:last-child {
+    width: 120px;
+}

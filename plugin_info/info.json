@@ -1,6 +1,6 @@
 {
-  "id": "grdf",
-  "name": "GRDF",
+  "id": "grdfhome",
+  "name": "GRDF Home",
   "description": "Consultation des données disponibles sur un compte GRDF.",
   "licence": "AGPL",
   "author": "MonsieurFlal",
