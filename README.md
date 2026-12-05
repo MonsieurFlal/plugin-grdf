@@ -16,11 +16,12 @@ GRDF et estimer leur coût à partir des tarifs TTC.
 ## Première configuration
 
 1. Active le plugin.
-2. Crée un équipement et saisis l’adresse e-mail, le mot de passe GRDF et le
-   PCE du compteur.
-3. Ajoute au moins une période tarifaire. Une nouvelle ligne est à ajouter à
+2. Dans la configuration du plugin, saisis l’adresse e-mail et le mot de passe
+   de ton compte GRDF.
+3. Crée un équipement, choisis son objet parent et saisis le PCE du compteur.
+4. Ajoute au moins une période tarifaire. Une nouvelle ligne est à ajouter à
    chaque changement de prix.
-4. Utilise la commande « Rafraîchir » pour importer les données quotidiennes
+5. Utilise la commande « Rafraîchir » pour importer les données quotidiennes
    disponibles (jusqu’à trois ans). Le plugin retente ensuite chaque jour.
 
 Le calcul estimatif répartit l'abonnement mensuel au prorata des jours du mois
@@ -32,8 +33,8 @@ Jeedom (`grdf`) sans remplacer ses fichiers.
 
 La connexion utilise directement le site client GRDF ; aucun compte Market
 Jeedom ni consentement via le Cloud Jeedom n’est requis. Les identifiants sont
-enregistrés dans la configuration de l’équipement Jeedom et envoyés uniquement
-aux domaines de connexion et du compte client GRDF. Ne les partage pas dans
+enregistrés dans la configuration du plugin Jeedom et envoyés uniquement aux
+domaines de connexion et du compte client GRDF. Ne les partage pas dans
 des logs ou sur un forum.
 
 Cette intégration repose sur des interfaces web GRDF non documentées et peut
@@ -42,3 +43,7 @@ n’est pas contourné : la récupération échoue alors avec un message explici
 La méthode est expérimentale et sans garantie de disponibilité. Les échanges
 sont basés sur les interfaces observées par le projet indépendant
 [PyGazpar](https://github.com/ssenart/pygazpar).
+
+Si un tarif ne couvre pas certaines dates, les consommations restent importées
+mais aucun coût n’est calculé pour ces jours. Le journal regroupe ces dates
+dans un seul avertissement par actualisation.

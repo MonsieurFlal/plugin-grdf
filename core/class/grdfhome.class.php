@@ -17,15 +17,6 @@ class grdfhome extends eqLogic
             return;
         }
 
-        $email = trim((string) $this->getConfiguration('grdf_email'));
-        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-            throw new Exception(__('Saisissez une adresse e-mail valide pour votre compte GRDF.', __FILE__));
-        }
-        $this->setConfiguration('grdf_email', $email);
-        if ((string) $this->getConfiguration('grdf_password') === '') {
-            throw new Exception(__('Saisissez le mot de passe de votre compte GRDF.', __FILE__));
-        }
-
         $pce = preg_replace('/\s+/', '', (string) $this->getConfiguration('pce_id'));
         if (!preg_match('/^(?:[0-9]{14}|GI[0-9]{6})$/', $pce)) {
             throw new Exception(__('Le PCE doit contenir 14 chiffres ou GI suivi de 6 chiffres.', __FILE__));
@@ -79,8 +70,8 @@ class grdfhome extends eqLogic
 
         $pce = (string) $this->getConfiguration('pce_id');
         $client = new grdfhomeGrdfClient(
-            (string) $this->getConfiguration('grdf_email'),
-            (string) $this->getConfiguration('grdf_password')
+            (string) config::byKey('grdf_email', __CLASS__),
+            (string) config::byKey('grdf_password', __CLASS__)
         );
         try {
             $response = $client->getInformativeConsumption(
@@ -101,6 +92,7 @@ class grdfhome extends eqLogic
         $yearly = array();
         $tariffs = $this->getTariffs();
         $latestDate = max(array_keys($records));
+        $unpricedDays = 0;
         foreach ($records as $date => $kwh) {
             $monthKey = date('Y-m', strtotime($date));
             $yearKey = date('Y', strtotime($date));
@@ -119,7 +111,7 @@ class grdfhome extends eqLogic
 
             $tariff = $this->tariffForDate($date, $tariffs);
             if ($tariff === null) {
-                log::add(__CLASS__, 'warning', $this->getHumanName() . ' : aucun tarif défini au ' . $date);
+                $unpricedDays++;
                 $monthly[$monthKey]['unpriced_days']++;
                 $yearly[$yearKey]['unpriced_days']++;
                 continue;
@@ -150,6 +142,14 @@ class grdfhome extends eqLogic
             }
         }
 
+        if ($unpricedDays > 0) {
+            log::add(
+                __CLASS__,
+                'warning',
+                $this->getHumanName() . ' : aucun tarif ne couvre ' . $unpricedDays
+                    . ' journées. Les consommations sont conservées, mais les coûts de ces périodes ne sont pas calculés.'
+            );
+        }
         log::add(__CLASS__, 'info', $this->getHumanName() . ' : ' . count($records) . ' journées de consommation traitées.');
     }
 
@@ -164,10 +164,11 @@ class grdfhome extends eqLogic
             'yearly_cost' => array('Coût annuel estimé', '€'),
         );
         foreach ($definitions as $logicalId => $definition) {
-            if (is_object($this->getCmd('info', $logicalId))) {
-                continue;
+            $command = $this->getCmd('info', $logicalId);
+            if (!is_object($command)) {
+                $command = new grdfhomeCmd();
             }
-            (new grdfhomeCmd())
+            $command
                 ->setEqLogic_id($this->getId())
                 ->setLogicalId($logicalId)
                 ->setName(__($definition[0], __FILE__))
@@ -175,19 +176,21 @@ class grdfhome extends eqLogic
                 ->setSubType('numeric')
                 ->setUnite($definition[1])
                 ->setIsHistorized(1)
-                ->setIsVisible(1)
-                ->save();
+                ->setIsVisible(1);
+            $command->save();
         }
-        if (!is_object($this->getCmd('action', 'refresh'))) {
-            (new grdfhomeCmd())
-                ->setEqLogic_id($this->getId())
-                ->setLogicalId('refresh')
-                ->setName(__('Rafraîchir', __FILE__))
-                ->setType('action')
-                ->setSubType('other')
-                ->setIsVisible(1)
-                ->save();
+        $refresh = $this->getCmd('action', 'refresh');
+        if (!is_object($refresh)) {
+            $refresh = new grdfhomeCmd();
         }
+        $refresh
+            ->setEqLogic_id($this->getId())
+            ->setLogicalId('refresh')
+            ->setName(__('Rafraîchir', __FILE__))
+            ->setType('action')
+            ->setSubType('other')
+            ->setIsVisible(1)
+            ->save();
     }
 
     private function extractDailyRecords(array $response, string $pce): array
@@ -274,12 +277,10 @@ class grdfhome extends eqLogic
             date('Y-m-d 00:00:00', $timestamp),
             date('Y-m-d 23:59:59', $timestamp)
         );
-        if (empty($history)) {
-            if ($isLatest || $date >= date('Y-m-d')) {
-                $command->event(round($value, 4), date('Y-m-d H:i:s', $timestamp));
-            } else {
-                $command->addHistoryValue(round($value, 4), date('Y-m-d H:i:s', $timestamp));
-            }
+        if ($isLatest || $date >= date('Y-m-d')) {
+            $command->event(round($value, 4), date('Y-m-d H:i:s', $timestamp));
+        } elseif (empty($history)) {
+            $command->addHistoryValue(round($value, 4), date('Y-m-d H:i:s', $timestamp));
         }
     }
 }

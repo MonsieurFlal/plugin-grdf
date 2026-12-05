@@ -62,16 +62,16 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                         </div>
                         <div class="form-group">
-                            <label class="col-sm-3 control-label">{{E-mail GRDF}}</label>
+                            <label class="col-sm-3 control-label">{{Objet parent}}</label>
                             <div class="col-sm-6">
-                                <input type="email" autocomplete="username" required class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="grdf_email" placeholder="{{E-mail de connexion au compte GRDF}}">
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Mot de passe GRDF}}</label>
-                            <div class="col-sm-6">
-                                <input type="password" autocomplete="current-password" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="grdf_password">
-                                <p class="help-block">{{Ces identifiants sont enregistrés dans la configuration Jeedom de cet équipement et utilisés uniquement pour se connecter directement à GRDF.}}</p>
+                                <select class="form-control eqLogicAttr" data-l1key="object_id">
+                                    <option value="">{{Aucun}}</option>
+                                    <?php foreach (jeeObject::buildTree(null, false) as $object) { ?>
+                                        <option value="<?php echo (int) $object->getId(); ?>">
+                                            <?php echo str_repeat('&nbsp;&nbsp;', (int) $object->getConfiguration('parentNumber')) . htmlspecialchars($object->getName(), ENT_QUOTES, 'UTF-8'); ?>
+                                        </option>
+                                    <?php } ?>
+                                </select>
                             </div>
                         </div>
                         <div class="form-group">
@@ -114,8 +114,8 @@ $eqLogics = eqLogic::byType($plugin->getId());
             </div>
             <div class="tab-pane" id="commandtab">
                 <br>
-                <table id="table_cmd" class="table table-bordered table-condensed">
-                    <thead><tr><th>{{Nom}}</th><th>{{Type}}</th><th>{{Unité}}</th><th>{{Actions}}</th></tr></thead>
+                <table id="table_cmd_display" class="table table-bordered table-condensed">
+                    <thead><tr><th>{{Nom}}</th><th>{{Type}}</th><th>{{Unité}}</th></tr></thead>
                     <tbody></tbody>
                 </table>
             </div>

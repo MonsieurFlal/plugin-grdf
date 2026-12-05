@@ -60,22 +60,14 @@ function addCmdToTable(_cmd) {
     const name = document.createElement('td')
     const type = document.createElement('td')
     const unit = document.createElement('td')
-    const actions = document.createElement('td')
 
     name.textContent = _cmd.name || ''
     type.textContent = _cmd.type || ''
     unit.textContent = _cmd.unite || ''
-    if (_cmd.type === 'action' && _cmd.id) {
-        const test = document.createElement('a')
-        test.className = 'btn btn-default btn-xs cmdAction'
-        test.dataset.action = 'test'
-        test.textContent = 'Rafraîchir'
-        actions.appendChild(test)
-    }
-    row.className = 'cmd'
+    row.className = 'cmd-readonly'
     row.dataset.cmd_id = _cmd.id || ''
-    row.append(name, type, unit, actions)
-    document.querySelector('#table_cmd tbody').appendChild(row)
+    row.append(name, type, unit)
+    document.querySelector('#table_cmd_display tbody').appendChild(row)
 }
 
 document.addEventListener('click', event => {
