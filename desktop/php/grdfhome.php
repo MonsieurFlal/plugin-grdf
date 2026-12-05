@@ -30,7 +30,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                     <div class="eqLogicDisplayCard cursor <?php echo $disabled; ?>" data-eqLogic_id="<?php echo (int) $eqLogic->getId(); ?>">
                         <i class="fas fa-fire fa-3x"></i>
                         <br>
-                        <span class="name"><?php echo htmlspecialchars($eqLogic->getHumanName(true, true), ENT_QUOTES, 'UTF-8'); ?></span>
+                        <span class="name"><?php echo htmlspecialchars($eqLogic->getName(), ENT_QUOTES, 'UTF-8'); ?></span>
                         <span class="label label-info"><?php echo htmlspecialchars($eqLogic->getConfiguration('pce_id', ''), ENT_QUOTES, 'UTF-8'); ?></span>
                     </div>
                 <?php } ?>
