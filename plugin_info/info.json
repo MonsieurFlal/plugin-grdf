@@ -1,7 +1,7 @@
 {
   "id": "grdfhome",
   "name": "GRDF Home",
-  "description": "Consultation des données disponibles sur un compte GRDF.",
+  "description": "Importation des consommations GRDF et estimation de leur coût.",
   "licence": "AGPL",
   "author": "MonsieurFlal",
   "require": "4.4",

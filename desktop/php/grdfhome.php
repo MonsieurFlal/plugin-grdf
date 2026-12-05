@@ -62,6 +62,19 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             </div>
                         </div>
                         <div class="form-group">
+                            <label class="col-sm-3 control-label">{{E-mail GRDF}}</label>
+                            <div class="col-sm-6">
+                                <input type="email" autocomplete="username" required class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="grdf_email" placeholder="{{E-mail de connexion au compte GRDF}}">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="col-sm-3 control-label">{{Mot de passe GRDF}}</label>
+                            <div class="col-sm-6">
+                                <input type="password" autocomplete="current-password" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="grdf_password">
+                                <p class="help-block">{{Ces identifiants sont enregistrés dans la configuration Jeedom de cet équipement et utilisés uniquement pour se connecter directement à GRDF.}}</p>
+                            </div>
+                        </div>
+                        <div class="form-group">
                             <label class="col-sm-3 control-label">{{Numéro PCE}}</label>
                             <div class="col-sm-6">
                                 <input class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="pce_id" placeholder="{{14 chiffres ou GI suivi de 6 chiffres}}">
@@ -72,13 +85,6 @@ $eqLogics = eqLogic::byType($plugin->getId());
                             <div class="col-sm-6">
                                 <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="isEnable" checked> {{Activer}}</label>
                                 <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="isVisible" checked> {{Visible}}</label>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="col-sm-3 control-label">{{Autorisation GRDF}}</label>
-                            <div class="col-sm-6">
-                                <span class="eqLogicAttr" data-l1key="configuration" data-l2key="access_rights" data-l3key="etat_droit_acces">{{Inconnue}}</span>
-                                <p class="help-block">{{Donnez votre consentement dans la configuration générale du plugin avant le premier rafraîchissement.}}</p>
                             </div>
                         </div>
                     </fieldset>

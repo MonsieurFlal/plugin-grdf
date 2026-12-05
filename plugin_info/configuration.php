@@ -8,15 +8,10 @@ if (!isConnect('admin')) {
 
 <div class="form-horizontal">
     <fieldset>
-        <legend>{{Autorisation GRDF}}</legend>
-        <p>{{Autorisez le partage des données de votre compteur GRDF avec Jeedom. Vous serez redirigé vers Jeedom Market puis vers votre espace client GRDF.}}</p>
-        <p>
-            <a class="btn btn-primary" href="https://cloud.jeedom.com/frontend/login.html?service=grdf" target="_blank" rel="noopener noreferrer">
-                <i class="fas fa-external-link-alt"></i> {{Autoriser l'accès au compte GRDF}}
-            </a>
-        </p>
+        <legend>{{Connexion GRDF}}</legend>
+        <p>{{Renseignez votre e-mail et votre mot de passe GRDF dans chaque équipement. Le plugin se connecte directement au site client et n’utilise pas le relais Cloud Jeedom ni le parcours de consentement qui échoue actuellement.}}</p>
         <p class="alert alert-warning">
-            {{Le service d'authentification Jeedom Cloud peut actuellement retourner une erreur invalid_request. Si cela arrive, le consentement ne pourra pas être finalisé et aucune donnée ne sera récupérée.}}
+            {{Cette méthode repose sur des interfaces web non documentées de GRDF. Un changement du site, un captcha ou une authentification renforcée peut interrompre la récupération. Les identifiants restent enregistrés dans Jeedom et ne doivent jamais être partagés dans les logs ou sur un forum public.}}
         </p>
     </fieldset>
 </div>

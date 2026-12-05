@@ -17,6 +17,15 @@ class grdfhome extends eqLogic
             return;
         }
 
+        $email = trim((string) $this->getConfiguration('grdf_email'));
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw new Exception(__('Saisissez une adresse e-mail valide pour votre compte GRDF.', __FILE__));
+        }
+        $this->setConfiguration('grdf_email', $email);
+        if ((string) $this->getConfiguration('grdf_password') === '') {
+            throw new Exception(__('Saisissez le mot de passe de votre compte GRDF.', __FILE__));
+        }
+
         $pce = preg_replace('/\s+/', '', (string) $this->getConfiguration('pce_id'));
         if (!preg_match('/^(?:[0-9]{14}|GI[0-9]{6})$/', $pce)) {
             throw new Exception(__('Le PCE doit contenir 14 chiffres ou GI suivi de 6 chiffres.', __FILE__));
@@ -68,49 +77,22 @@ class grdfhome extends eqLogic
             throw new Exception(__('Cet équipement est désactivé.', __FILE__));
         }
 
-        $pce = $this->getConfiguration('pce_id');
-        $rights = $this->callGrdf('/adict/v2/droits_acces', array('id_pce' => array($pce)));
-        $consent = $this->findConsent($rights);
-
-        if (($consent['etat_droit_acces'] ?? '') !== 'Active') {
-            throw new Exception(__("Aucun consentement GRDF actif pour ce PCE. Autorisez le partage dans la configuration du plugin.", __FILE__));
-        }
-        if (($consent['perim_donnees_techniques'] ?? '') !== 'Vrai'
-            || ($consent['perim_donnees_publiees'] ?? '') !== 'Vrai') {
-            throw new Exception(__("Le consentement aux données techniques et publiées est requis. Complétez les autorisations sur GRDF.", __FILE__));
-        }
-        if (($consent['perim_donnees_informatives'] ?? '') !== 'Vrai') {
-            throw new Exception(__("Le consentement aux données informatives est requis pour récupérer les consommations quotidiennes.", __FILE__));
-        }
-
-        $consentStart = strtotime($consent['date_debut_droit_acces'] ?? '');
-        $consentEnd = strtotime($consent['date_fin_droit_acces'] ?? '');
-        $today = date('Y-m-d');
-        if ($consentStart === false || $consentEnd === false
-            || $today < date('Y-m-d', $consentStart) || $today > date('Y-m-d', $consentEnd)) {
-            throw new Exception(__("Le consentement GRDF n'est pas valide à la date d'aujourd'hui.", __FILE__));
+        $pce = (string) $this->getConfiguration('pce_id');
+        $client = new grdfhomeGrdfClient(
+            (string) $this->getConfiguration('grdf_email'),
+            (string) $this->getConfiguration('grdf_password')
+        );
+        try {
+            $response = $client->getInformativeConsumption(
+                $pce,
+                date('Y-m-d', strtotime('-3 years')),
+                date('Y-m-d')
+            );
+        } finally {
+            $client->close();
         }
 
-        $this->setConfiguration('access_rights', $consent);
-        $this->save(true);
-
-        $start = $consent['perim_donnees_conso_debut'] ?? '';
-        $end = $consent['perim_donnees_conso_fin'] ?? '';
-        $startTimestamp = strtotime($start);
-        $endTimestamp = strtotime($end);
-        if ($startTimestamp === false || $endTimestamp === false) {
-            throw new Exception(__('Les dates autorisées par le consentement GRDF sont manquantes.', __FILE__));
-        }
-        $start = max(date('Y-m-d', $startTimestamp), date('Y-m-d', strtotime('-3 years')));
-        $end = min(date('Y-m-d', $endTimestamp), date('Y-m-d'));
-        if (strtotime($start) > strtotime($end)) {
-            throw new Exception(__('La période autorisée par le consentement GRDF est expirée ou invalide.', __FILE__));
-        }
-
-        $path = '/adict/v2/pce/' . rawurlencode($pce) . '/donnees_consos_informatives?date_debut='
-            . rawurlencode($start) . '&date_fin=' . rawurlencode($end);
-        $response = $this->callGrdf($path);
-        $records = $this->extractDailyRecords($response);
+        $records = $this->extractDailyRecords($response, $pce);
         if (count($records) === 0) {
             throw new Exception(__('Aucune donnée quotidienne exploitable retournée par GRDF.', __FILE__));
         }
@@ -208,125 +190,30 @@ class grdfhome extends eqLogic
         }
     }
 
-    private function callGrdf(string $path, ?array $payload = null): array
-    {
-        $cloudUrl = rtrim((string) config::byKey('service::cloud::url'), '/');
-        if (!filter_var($cloudUrl, FILTER_VALIDATE_URL) || strtolower((string) parse_url($cloudUrl, PHP_URL_SCHEME)) !== 'https') {
-            throw new Exception(__('Le service Cloud Jeedom est absent ou n’utilise pas HTTPS.', __FILE__));
-        }
-
-        $token = null;
-        if (is_callable(array('repo_market', 'getCloudToken'))) {
-            try {
-                $token = repo_market::getCloudToken();
-            } catch (Exception $e) {
-                if ($e->getCode() !== 401) {
-                    throw $e;
-                }
-            }
-        }
-
-        $http = new com_http($cloudUrl . '/service/grdf?path=' . urlencode($path));
-        $http->setNoSslCheck(false);
-        $headers = array('Content-Type: application/json');
-        if (!empty($token)) {
-            $headers[] = 'Authorization: Bearer ' . $token;
-        } else {
-            $username = (string) config::byKey('market::username');
-            $password = (string) config::byKey('market::password');
-            if ($username === '' || $password === '') {
-                throw new Exception(__('Compte Market Jeedom non configuré ou impossible à authentifier.', __FILE__));
-            }
-            $headers[] = 'Autorization: ' . sha512(mb_strtolower($username) . ':' . $password);
-        }
-        $http->setHeader($headers);
-        if ($payload !== null) {
-            $http->setPost(json_encode($payload));
-        }
-
-        $body = $http->exec(30, 1);
-        $decoded = json_decode($body, true);
-        if (!is_array($decoded)) {
-            $decoded = array();
-            foreach (array_filter(explode("\n", (string) $body)) as $line) {
-                $item = json_decode($line, true);
-                if (!is_array($item)) {
-                    throw new Exception(__('Réponse invalide du service Cloud Jeedom.', __FILE__));
-                }
-                $decoded[] = $item;
-            }
-        }
-        if (!is_array($decoded)) {
-            throw new Exception(__('Réponse invalide du service Cloud Jeedom.', __FILE__));
-        }
-        if (isset($decoded['error'])) {
-            $message = is_string($decoded['error']) ? $decoded['error'] : json_encode($decoded['error']);
-            throw new Exception(__('Erreur du service GRDF : ', __FILE__) . $message);
-        }
-        return $decoded;
-    }
-
-    private function findConsent(array $response): array
-    {
-        $matches = array();
-        $walk = function ($value) use (&$walk, &$matches) {
-            if (!is_array($value)) {
-                return;
-            }
-            if (isset($value['etat_droit_acces'])) {
-                $matches[] = $value;
-            }
-            foreach ($value as $child) {
-                if (is_array($child)) {
-                    $walk($child);
-                }
-            }
-        };
-        $walk($response);
-        if (count($matches) === 0) {
-            throw new Exception(__("Impossible de lire les autorisations GRDF. Vérifiez le lien de consentement et l'état du service Cloud.", __FILE__));
-        }
-        $today = date('Y-m-d');
-        $active = array_filter($matches, function ($consent) use ($today) {
-            $start = strtotime($consent['date_debut_droit_acces'] ?? '');
-            $end = strtotime($consent['date_fin_droit_acces'] ?? '');
-            return ($consent['etat_droit_acces'] ?? '') === 'Active'
-                && $start !== false && $end !== false
-                && $today >= date('Y-m-d', $start) && $today <= date('Y-m-d', $end);
-        });
-        if (count($active) > 0) {
-            $matches = array_values($active);
-        }
-        usort($matches, function ($left, $right) {
-            return strcmp($left['date_debut_droit_acces'] ?? '', $right['date_debut_droit_acces'] ?? '');
-        });
-        return end($matches);
-    }
-
-    private function extractDailyRecords(array $response): array
+    private function extractDailyRecords(array $response, string $pce): array
     {
         $records = array();
-        $walk = function ($value) use (&$walk, &$records) {
-            if (!is_array($value)) {
-                return;
+        $meterData = $response[$pce] ?? null;
+        if (!is_array($meterData) || !isset($meterData['releves']) || !is_array($meterData['releves'])) {
+            return $records;
+        }
+
+        foreach ($meterData['releves'] as $reading) {
+            if (!is_array($reading)) {
+                continue;
             }
-            $consumption = $value['consommation'] ?? null;
-            if (is_array($consumption) && isset($consumption['energie'], $consumption['date_debut_consommation'])) {
-                $timestamp = strtotime($consumption['date_debut_consommation']);
-                if ($timestamp !== false) {
-                    $energy = str_replace(',', '.', (string) $consumption['energie']);
-                    if (is_numeric($energy)) {
-                        $records[date('Y-m-d', $timestamp)] = (float) $energy;
-                    }
-                }
+            $date = $reading['journeeGaziere'] ?? '';
+            $energy = $reading['energieConsomme'] ?? null;
+            if (!is_string($date) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)
+                || !is_numeric($energy) || (float) $energy < 0) {
+                continue;
             }
-            foreach ($value as $child) {
-                if (is_array($child)) {
-                    $walk($child);
-                }
+            $parts = explode('-', $date);
+            if (count($parts) === 3 && checkdate((int) $parts[1], (int) $parts[2], (int) $parts[0])) {
+                $records[$date] = (float) $energy;
             }
-        };
-        $walk($response);
+        }
+
         ksort($records);
         return $records;
     }
@@ -394,6 +281,197 @@ class grdfhome extends eqLogic
                 $command->addHistoryValue(round($value, 4), date('Y-m-d H:i:s', $timestamp));
             }
         }
+    }
+}
+
+class grdfhomeGrdfClient
+{
+    private const START_URL = 'https://monespace.grdf.fr/';
+    private const IDENTIFY_URL = 'https://connexion.grdf.fr/idp/idx/identify';
+    private const PASSWORD_URL = 'https://connexion.grdf.fr/idp/idx/challenge/answer';
+    private const API_BASE_URL = 'https://monespace.grdf.fr/api';
+
+    private $email;
+    private $password;
+    private $curl;
+
+    public function __construct(string $email, string $password)
+    {
+        if (!function_exists('curl_init')) {
+            throw new Exception(__('L’extension PHP cURL, requise par Jeedom, est indisponible.', __FILE__));
+        }
+        if (trim($email) === '' || $password === '') {
+            throw new Exception(__('Renseignez l’adresse e-mail et le mot de passe GRDF dans l’équipement.', __FILE__));
+        }
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw new Exception(__('L’adresse e-mail du compte GRDF est invalide.', __FILE__));
+        }
+
+        $this->email = $email;
+        $this->password = $password;
+        $this->curl = curl_init();
+        if ($this->curl === false) {
+            throw new Exception(__('Impossible d’initialiser la connexion HTTPS à GRDF.', __FILE__));
+        }
+        curl_setopt_array($this->curl, array(
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_MAXREDIRS => 10,
+            CURLOPT_CONNECTTIMEOUT => 15,
+            CURLOPT_TIMEOUT => 60,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_USERAGENT => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+            CURLOPT_COOKIEFILE => '',
+            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
+        ));
+    }
+
+    public function close()
+    {
+        if ($this->curl !== null) {
+            curl_close($this->curl);
+            $this->curl = null;
+        }
+        $this->password = '';
+    }
+
+    public function getInformativeConsumption(string $pce, string $startDate, string $endDate): array
+    {
+        $this->login();
+        $query = http_build_query(array(
+            'dateDebut' => $startDate,
+            'dateFin' => $endDate,
+            'pceList[]' => $pce,
+        ), '', '&', PHP_QUERY_RFC3986);
+        $response = $this->request(
+            'GET',
+            self::API_BASE_URL . '/e-conso/pce/consommation/informatives?' . $query,
+            null,
+            array('Accept: application/json')
+        );
+        $decoded = json_decode($response['body'], true);
+        if (!is_array($decoded)) {
+            throw new Exception(__('Réponse GRDF illisible. Le site a peut-être changé ou demandé une vérification.', __FILE__));
+        }
+
+        return $decoded;
+    }
+
+    private function login()
+    {
+        $start = $this->request('GET', self::START_URL);
+        if (!preg_match('/"stateToken"\s*:\s*"((?:\\\\.|[^"\\\\])*)"/', $start['body'], $matches)) {
+            throw new Exception(__('La page de connexion GRDF a changé ou demande une vérification supplémentaire.', __FILE__));
+        }
+
+        $stateHandle = stripcslashes($matches[1]);
+        $headers = array(
+            'Accept: application/json; okta-version=1.0.0',
+            'Content-Type: application/json',
+        );
+        curl_setopt(
+            $this->curl,
+            CURLOPT_COOKIELIST,
+            'Set-Cookie: ln=' . $this->email . '; domain=connexion.grdf.fr; path=/; secure'
+        );
+        $identified = $this->request('POST', self::IDENTIFY_URL, array(
+            'identifier' => $this->email,
+            'stateHandle' => $stateHandle,
+        ), $headers);
+        $identifyBody = json_decode($identified['body'], true);
+        if (!is_array($identifyBody) || empty($identifyBody['stateHandle'])) {
+            throw new Exception(__('GRDF a refusé la première étape de connexion. Vérifiez l’adresse e-mail.', __FILE__));
+        }
+
+        $passwordChallenge = false;
+        foreach (($identifyBody['remediation']['value'] ?? array()) as $remediation) {
+            if (is_array($remediation) && ($remediation['name'] ?? '') === 'challenge-authenticator') {
+                $href = $remediation['href'] ?? '';
+                $parts = parse_url($href);
+                $passwordChallenge = is_array($parts)
+                    && ($parts['path'] ?? '') === '/idp/idx/challenge/answer'
+                    && (!isset($parts['host']) || ($parts['scheme'] ?? '') === 'https'
+                        && $parts['host'] === 'connexion.grdf.fr');
+                break;
+            }
+        }
+        if (!$passwordChallenge) {
+            throw new Exception(__('GRDF demande une vérification supplémentaire (captcha ou authentification renforcée), non prise en charge.', __FILE__));
+        }
+
+        $authenticated = $this->request('POST', self::PASSWORD_URL, array(
+            'credentials' => array('passcode' => $this->password),
+            'stateHandle' => $identifyBody['stateHandle'],
+        ), $headers);
+        $authBody = json_decode($authenticated['body'], true);
+        $successUrl = is_array($authBody) ? ($authBody['success']['href'] ?? '') : '';
+        if (!$this->isGrdfUrl($successUrl)) {
+            throw new Exception(__('Connexion GRDF refusée. Vérifiez le mot de passe ou les étapes de sécurité du compte.', __FILE__));
+        }
+
+        $this->request('GET', $successUrl);
+    }
+
+    private function request(string $method, string $url, ?array $payload = null, array $headers = array()): array
+    {
+        if (!is_resource($this->curl) && !(class_exists('CurlHandle', false) && $this->curl instanceof CurlHandle)) {
+            throw new Exception(__('La session de connexion GRDF est fermée.', __FILE__));
+        }
+        if (!$this->isGrdfUrl($url)) {
+            throw new Exception(__('Adresse de connexion GRDF refusée.', __FILE__));
+        }
+
+        $encodedPayload = $payload === null ? null : json_encode($payload);
+        if ($payload !== null && $encodedPayload === false) {
+            throw new Exception(__('Impossible de préparer la requête sécurisée vers GRDF.', __FILE__));
+        }
+
+        $options = array(
+            CURLOPT_URL => $url,
+            CURLOPT_HTTPHEADER => $headers,
+            CURLOPT_FOLLOWLOCATION => $method === 'GET',
+        );
+        if ($method === 'GET') {
+            $options[CURLOPT_HTTPGET] = true;
+            $options[CURLOPT_POST] = false;
+        } elseif ($method === 'POST') {
+            $options[CURLOPT_POST] = true;
+            $options[CURLOPT_POSTFIELDS] = $encodedPayload;
+        } else {
+            throw new Exception(__('Méthode HTTP non prise en charge pour GRDF.', __FILE__));
+        }
+        if ($payload !== null && !in_array('Content-Type: application/json', $headers, true)) {
+            $options[CURLOPT_HTTPHEADER][] = 'Content-Type: application/json';
+        }
+        curl_setopt_array($this->curl, $options);
+        $body = curl_exec($this->curl);
+        if ($body === false) {
+            throw new Exception(__('Erreur de connexion HTTPS à GRDF (cURL ', __FILE__) . curl_errno($this->curl) . ').');
+        }
+
+        $status = (int) curl_getinfo($this->curl, CURLINFO_HTTP_CODE);
+        if ($status < 200 || $status >= 300) {
+            if ($status === 429) {
+                throw new Exception(__('GRDF limite temporairement les connexions. Réessayez plus tard.', __FILE__));
+            }
+            throw new Exception(__('GRDF a répondu avec une erreur HTTP ', __FILE__) . $status . '.');
+        }
+        if (strpos((string) curl_getinfo($this->curl, CURLINFO_CONTENT_TYPE), 'text/html') !== false
+            && strpos($url, self::API_BASE_URL) === 0) {
+            throw new Exception(__('La session GRDF n’a pas été établie ou a expiré. Vérifiez la connexion au site GRDF.', __FILE__));
+        }
+
+        return array('body' => $body);
+    }
+
+    private function isGrdfUrl(string $url): bool
+    {
+        $parts = parse_url($url);
+        return is_array($parts)
+            && ($parts['scheme'] ?? '') === 'https'
+            && in_array($parts['host'] ?? '', array('monespace.grdf.fr', 'connexion.grdf.fr'), true)
+            && (!isset($parts['port']) || (int) $parts['port'] === 443);
     }
 }
 
