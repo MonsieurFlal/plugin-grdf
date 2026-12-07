@@ -23,6 +23,12 @@ $eqLogics = eqLogic::byType($plugin->getId());
         <?php if (count($eqLogics) === 0) { ?>
             <div class="text-center">{{Aucun compteur GRDF. Cliquez sur Ajouter pour commencer.}}</div>
         <?php } else { ?>
+            <div class="input-group" style="margin:5px;">
+                <input class="form-control roundedLeft" placeholder="{{Rechercher}}" id="in_searchEqlogic" aria-label="{{Rechercher un compteur}}">
+                <div class="input-group-btn">
+                    <a id="bt_resetSearch" class="btn" style="width:30px" aria-label="{{Effacer la recherche}}"><i class="fas fa-times"></i></a>
+                </div>
+            </div>
             <div class="eqLogicThumbnailContainer grdfhomeMeterCards">
                 <?php foreach ($eqLogics as $eqLogic) {
                     $disabled = $eqLogic->getIsEnable() ? '' : 'disableCard';

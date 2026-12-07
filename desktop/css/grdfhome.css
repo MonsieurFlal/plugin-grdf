@@ -5,7 +5,7 @@
     max-width: 108px;
     max-height: 108px;
     object-fit: contain;
-    margin: 20px auto 4px;
+    margin: 0 auto 4px;
 }
 
 #table_tariffs input {
