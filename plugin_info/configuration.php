@@ -12,7 +12,7 @@ if (!isConnect('admin')) {
         <div class="form-group">
             <label class="col-sm-3 control-label">{{E-mail GRDF}}</label>
             <div class="col-sm-6">
-                <input type="email" autocomplete="username" class="configKey form-control" data-l1key="grdf_email" value="<?php echo htmlspecialchars((string) config::byKey('grdf_email', 'grdfhome'), ENT_QUOTES, 'UTF-8'); ?>" placeholder="{{E-mail de connexion au compte GRDF}}">
+                <input type="email" autocomplete="username" class="configKey form-control" data-l1key="grdf_email" value="<?php echo htmlspecialchars((string) config::byKey('grdf_email', 'grdfhome'), ENT_QUOTES, 'UTF-8'); ?>" placeholder="{{E-mail de connexion au compte GRDF}}" style="padding:6px 12px;">
             </div>
         </div>
         <div class="form-group">
