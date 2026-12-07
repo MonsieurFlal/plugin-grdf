@@ -48,7 +48,7 @@ class grdfhome extends eqLogic
                 ->setFunction('pull')
                 ->setTimeout(60);
         }
-        $cron->setSchedule('15 8 * * *')->save();
+        $cron->setSchedule('30 11 * * *')->save();
     }
 
     public static function pull()
