@@ -28,7 +28,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
                     $disabled = $eqLogic->getIsEnable() ? '' : 'disableCard';
                     ?>
                     <div class="eqLogicDisplayCard cursor <?php echo $disabled; ?>" data-eqLogic_id="<?php echo (int) $eqLogic->getId(); ?>">
-                        <img class="grdfhomeMeterIcon" src="plugins/grdfhome/plugin_info/grdfhome_meter.svg" alt="{{Compteur de gaz}}" style="display:block;width:72px;height:72px;max-width:72px;max-height:72px;object-fit:contain;margin:20px auto 8px;">
+                        <img class="grdfhomeMeterIcon" src="plugins/grdfhome/plugin_info/grdfhome_meter.svg" alt="{{Compteur de gaz}}">
                         <span class="name"><?php echo $eqLogic->getHumanName(true, true); ?></span>
                     </div>
                 <?php } ?>
