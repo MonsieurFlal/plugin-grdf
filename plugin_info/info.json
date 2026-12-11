@@ -16,8 +16,8 @@
   "category": "energy",
   "hasDependency": false,
   "hasOwnDeamon": false,
-  "changelog": "https://github.com/MonsieurFlal/grdfhome/blob/main/CHANGELOG.md",
-  "documentation": "https://github.com/MonsieurFlal/grdfhome/blob/main/README.md",
+  "changelog": "https://monsieurflal.github.io/plugin-grdf/changelog/",
+  "documentation": "https://monsieurflal.github.io/plugin-grdf/",
   "language": [
     "fr_FR",
     "en_US"

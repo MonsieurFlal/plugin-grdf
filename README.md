@@ -15,7 +15,7 @@ Gazpar et peuvent déjà consulter leurs consommations sur le site GRDF.
 
 - Importe les consommations quotidiennes en kWh disponibles pour un compteur.
 - Récupère jusqu’à trois ans de données, puis actualise les équipements chaque
-  jour à 08 h 15 (heure de Jeedom).
+  jour à 11 h 30 (heure de Jeedom).
 - Crée des commandes de consommation et de coût estimé aux échelles
   quotidienne, mensuelle et annuelle.
 - Permet de définir plusieurs périodes tarifaires, afin que le prix appliqué à
@@ -46,7 +46,7 @@ GitHub**, puis renseignez :
 | Identifiant logique du plugin | `grdfhome` |
 | Utilisateur ou organisation | `MonsieurFlal` |
 | Nom du dépôt | `plugin-grdf` |
-| Branche | `beta` |
+| Branche | `Stable` |
 | Token | Laisser vide si le dépôt est accessible publiquement |
 
 Installez et activez ensuite le plugin. L’identifiant `grdfhome` est distinct
@@ -96,7 +96,7 @@ période dont la date d’effet couvre les plus anciennes consommations voulues.
 Dans l’onglet **Commandes** de l’équipement, utilisez la commande **Rafraîchir**
 (bouton de test de la commande). Le plugin récupère les données disponibles sur
 environ trois ans. Les imports suivants sont lancés automatiquement chaque
-jour à 08 h 15.
+jour à 11 h 30 (heure de Jeedom).
 
 ## Commandes créées
 
