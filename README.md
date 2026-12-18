@@ -52,6 +52,9 @@ GitHub**, puis renseignez :
 Installez et activez ensuite le plugin. L’identifiant `grdfhome` est distinct
 de celui du plugin officiel `grdf` : les deux peuvent donc coexister.
 
+Dans la page du plugin, la tuile **Offre-moi un café** ouvre un lien PayPal de
+soutien facultatif d’un montant fixe de 2.
+
 ## Configuration initiale
 
 ### 1. Renseigner les identifiants GRDF

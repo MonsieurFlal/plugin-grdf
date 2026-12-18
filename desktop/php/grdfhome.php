@@ -18,6 +18,9 @@ $eqLogics = eqLogic::byType($plugin->getId());
             <div class="cursor eqLogicAction logoSecondary" data-action="gotoPluginConf">
                 <i class="fas fa-wrench"></i><br>{{Configuration}}
             </div>
+            <a class="cursor eqLogicAction logoSecondary grdfhomeDonationTile" href="https://paypal.me/runningflal/2" target="_blank" rel="noopener noreferrer" data-toggle="tooltip" title="{{Le plugin est gratuit : si vous l’appréciez, vous pouvez offrir un café à son auteur via PayPal. Pensez à préciser le nom du plugin dans la note du paiement.}}">
+                <i class="fab fa-paypal"></i><br>{{Offre-moi un café}}
+            </a>
         </div>
         <legend><i class="fas fa-fire"></i> {{Mes compteurs}}</legend>
         <?php if (count($eqLogics) === 0) { ?>
