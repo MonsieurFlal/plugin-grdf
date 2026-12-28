@@ -17,6 +17,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
             </div>
             <div class="cursor eqLogicAction logoSecondary" data-action="gotoPluginConf">
                 <i class="fas fa-wrench"></i><br>{{Configuration}}
+            </div>
             <div class="cursor logoSecondary tooltips" role="link" tabindex="0"
                  onclick="window.open('https://www.paypal.com/paypalme/runningflal/2', '_blank', 'noopener,noreferrer');"
                  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.open('https://www.paypal.com/paypalme/runningflal/2', '_blank', 'noopener,noreferrer');}"
